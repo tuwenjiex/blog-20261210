@@ -1,0 +1,44 @@
+server:
+  port: 8081
+  servlet:
+    encoding:
+      charset: UTF-8
+      force: true
+    session:
+      tracking-modes: cookie
+
+spring:
+  application:
+    name: blog
+  datasource:
+    url: jdbc:mysql://localhost:3306/blog_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true&createDatabaseIfNotExist=true
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+  thymeleaf:
+    cache: false
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+# 上传文件保存目录（相对项目运行目录）
+app:
+  upload:
+    dir: uploads
+
+logging:
+  level:
+    # 业务日志：控制器 INFO、数据库操作 DEBUG
+    com.example.blog: debug
+    # Hibernate 打印实际执行的 SQL
+    org.hibernate.SQL: debug
+    # 打印 SQL 绑定参数（即 ? 对应的真实值）
+    org.hibernate.type.descriptor.sql.BasicBinder: trace

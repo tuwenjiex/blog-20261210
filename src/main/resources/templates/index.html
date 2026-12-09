@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>墨记博客 · 记录思考与生活</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header th:replace="~{fragments/common :: nav}"></header>
+
+<main class="container">
+    <section class="hero">
+        <h1>记录思考，沉淀成长</h1>
+        <p>一个属于自己的写作空间。用文字整理技术、生活与灵感，让每一次记录都有迹可循。</p>
+        <div class="hero-actions">
+            <a class="btn btn-light" th:href="@{/posts/new}">开始写文章</a>
+            <a class="btn btn-outline-light" th:href="@{/posts}">浏览全部文章</a>
+        </div>
+    </section>
+
+    <div class="alert alert-success" th:if="${message}" th:text="${message}"></div>
+    <div class="alert alert-success" th:if="${param.logout}">已退出登录。</div>
+
+    <section class="stats">
+        <div class="stat">
+            <b th:text="${totalPosts}">0</b>
+            <span>篇文章</span>
+        </div>
+        <div class="stat">
+            <b id="totalViews" th:text="${totalViews}">0</b>
+            <span>累计阅读</span>
+        </div>
+        <div class="stat">
+            <b th:text="${#lists.size(categories)}">0</b>
+            <span>个分类</span>
+        </div>
+    </section>
+
+    <section class="toolbar">
+        <form class="search" method="get" th:action="@{/posts}">
+            <input type="search" name="keyword" th:value="${keyword}" placeholder="搜索标题或内容…">
+            <input type="hidden" name="category" th:value="${category}">
+            <button class="btn btn-primary" type="submit">搜索</button>
+            <a class="btn btn-ghost" th:if="${keyword != ''}" th:href="@{/posts(category=${category})}">清空</a>
+        </form>
+    </section>
+
+    <section class="chips">
+        <a class="chip" th:classappend="${category == ''} ? 'active' : ''"
+           th:href="@{/posts(keyword=${keyword})}">全部</a>
+        <a class="chip" th:each="c : ${categories}"
+           th:classappend="${category == c} ? 'active' : ''"
+           th:href="@{/posts(category=${c}, keyword=${keyword})}"
+           th:text="${c}">分类</a>
+    </section>
+
+    <div class="post-grid" th:if="${posts.totalElements > 0}">
+        <article class="card" th:each="p : ${posts.content}">
+            <div class="card-top">
+                <span class="pill" th:text="${p.category}">分类</span>
+                <span class="card-date" th:text="${#temporals.format(p.createdAt, 'yyyy-MM-dd')}">2026-01-01</span>
+            </div>
+            <h2>
+                <a th:href="@{/posts/{id}(id=${p.id})}" th:text="${p.title}">文章标题</a>
+            </h2>
+            <p class="excerpt" th:text="${p.summary}">文章摘要</p>
+            <div class="meta">
+                <span th:text="${p.author}">作者</span>
+                <span class="js-post-views" th:attr="data-post-id=${p.id}"
+                      th:text="'阅读 ' + ${p.views}">阅读 0</span>
+                <span class="tag" th:each="t : ${#strings.arraySplit(p.tags, ',')}"
+                      th:if="${t != null and t != ''}" th:text="'#' + ${t}">#标签</span>
+            </div>
+        </article>
+    </div>
+
+    <div class="empty" th:if="${posts.totalElements == 0}">
+        <div class="empty-icon">✎</div>
+        <h2 th:if="${keyword != '' or category != ''}">没有找到相关文章</h2>
+        <h2 th:if="${keyword == '' and category == ''}">还没有文章</h2>
+        <p>换个关键词试试，或者写下第一篇。</p>
+        <a class="btn btn-primary" th:href="@{/posts/new}">写第一篇</a>
+    </div>
+
+    <nav class="pagination" th:if="${posts.totalPages > 1}">
+        <a class="page-link" th:classappend="${posts.first} ? 'disabled' : ''"
+           th:href="@{/posts(page=${posts.number - 1}, keyword=${keyword}, category=${category})}">上一页</a>
+        <a class="page-link" th:each="i : ${#numbers.sequence(0, posts.totalPages - 1)}"
+           th:classappend="${i == posts.number} ? 'active' : ''"
+           th:href="@{/posts(page=${i}, keyword=${keyword}, category=${category})}"
+           th:text="${i + 1}">1</a>
+        <a class="page-link" th:classappend="${posts.last} ? 'disabled' : ''"
+           th:href="@{/posts(page=${posts.number + 1}, keyword=${keyword}, category=${category})}">下一页</a>
+    </nav>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+
+<script>
+    (function () {
+        // 从详情页返回列表时，浏览器可能直接恢复缓存页面（bfcache），
+        // 这里重新拉一次阅读数，避免需要手动刷新。
+        function refreshViewCounts() {
+            fetch('/api/posts/stats', { cache: 'no-store' })
+                .then(function (resp) {
+                    return resp.ok ? resp.json() : null;
+                })
+                .then(function (data) {
+                    if (!data) {
+                        return;
+                    }
+                    var total = document.getElementById('totalViews');
+                    if (total && data.totalViews !== undefined) {
+                        total.textContent = data.totalViews;
+                    }
+                    var views = data.views || {};
+                    Object.keys(views).forEach(function (id) {
+                        var nodes = document.querySelectorAll('.js-post-views[data-post-id="' + id + '"]');
+                        for (var i = 0; i < nodes.length; i++) {
+                            nodes[i].textContent = '阅读 ' + views[id];
+                        }
+                    });
+                })
+                .catch(function () {
+                    // 刷新失败时保持页面原样即可
+                });
+        }
+
+        function isBackForward() {
+            try {
+                var nav = performance.getEntriesByType('navigation')[0];
+                if (nav && nav.type) {
+                    return nav.type === 'back_forward';
+                }
+                return !!(performance.navigation && performance.navigation.type === 2);
+            } catch (e) {
+                return false;
+            }
+        }
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted || isBackForward()) {
+                refreshViewCounts();
+            }
+        });
+    })();
+</script>
+</body>
+</html>

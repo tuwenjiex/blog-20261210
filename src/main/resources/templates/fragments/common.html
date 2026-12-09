@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<header class="topbar" th:fragment="nav">
+    <div class="container nav-inner">
+        <a class="brand" th:href="@{/posts}">墨记<span>Blog</span></a>
+        <nav class="nav-links">
+            <a th:href="@{/posts}">文章列表</a>
+            <a class="btn btn-primary btn-sm" sec:authorize="isAuthenticated()" th:href="@{/posts/new}">写文章</a>
+            <a class="btn btn-ghost btn-sm" sec:authorize="isAnonymous()" th:href="@{/login}">登录</a>
+            <span class="nav-user" sec:authorize="isAuthenticated()">
+                <span class="nav-user-name" sec:authentication="name">admin</span>
+                <form class="inline-form" th:action="@{/logout}" method="post">
+                    <button class="btn btn-ghost btn-sm" type="submit">退出</button>
+                </form>
+            </span>
+        </nav>
+    </div>
+</header>
+
+<footer class="footer" th:fragment="footer">
+    <div class="container footer-inner">
+        <span>© 2026 墨记博客 · 用文字记录思考</span>
+        <span>Spring Boot · Thymeleaf · wangEditor</span>
+    </div>
+</footer>
+
+</body>
+</html>

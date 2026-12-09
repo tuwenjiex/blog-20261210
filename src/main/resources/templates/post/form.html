@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf != null ? _csrf.token : ''}">
+    <meta name="_csrf_header" th:content="${_csrf != null ? _csrf.headerName : ''}">
+    <title th:text="${post.id == null} ? '写文章 · 墨记博客' : '编辑文章 · 墨记博客'">写文章</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link rel="stylesheet" th:href="@{/vendor/wangeditor/style.css}">
+</head>
+<body>
+<header th:replace="~{fragments/common :: nav}"></header>
+
+<main class="container">
+    <div class="page-head">
+        <p class="eyebrow" th:text="${post.id == null} ? 'NEW POST' : 'EDIT POST'">NEW POST</p>
+        <h1 th:text="${post.id == null} ? '写文章' : '编辑文章'">写文章</h1>
+        <p class="page-sub" th:text="${post.id == null} ? '支持富文本排版，可插入标题、列表、代码块、图片和视频。' : '修改完成后点击保存，内容会立即更新。'"></p>
+    </div>
+
+    <form class="form-card"
+          th:action="${post.id != null} ? @{/posts/{id}(id=${post.id})} : @{/posts}"
+          method="post" th:object="${post}">
+
+        <div class="alert alert-error" th:if="${#fields.hasAnyErrors()}">
+            <strong>提交前请检查：</strong>
+            <ul>
+                <li th:each="err : ${#fields.allErrors()}" th:text="${err}">错误信息</li>
+            </ul>
+        </div>
+
+        <div class="form-row">
+            <label for="title">标题</label>
+            <input type="text" id="title" th:field="*{title}" maxlength="120"
+                   placeholder="给文章起一个标题">
+            <p class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-row">
+                <label for="author">作者</label>
+                <input type="text" id="author" th:field="*{author}" maxlength="40"
+                       placeholder="你的名字">
+                <p class="field-error" th:if="${#fields.hasErrors('author')}" th:errors="*{author}"></p>
+            </div>
+            <div class="form-row">
+                <label for="category">分类</label>
+                <input type="text" id="category" th:field="*{category}" maxlength="40"
+                       list="category-options" placeholder="如：技术 / 生活">
+                <datalist id="category-options">
+                    <option th:each="c : ${categories}" th:value="${c}"></option>
+                </datalist>
+                <p class="field-error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <label for="tags">标签</label>
+            <input type="text" id="tags" th:field="*{tags}" maxlength="120"
+                   placeholder="多个标签用英文逗号分隔，如：Java,Spring">
+        </div>
+
+        <div class="form-row">
+            <label for="summary">摘要 <span class="label-hint">（可选，留空会自动截取正文）</span></label>
+            <textarea id="summary" th:field="*{summary}" rows="2" maxlength="200"
+                      placeholder="用一句话介绍这篇文章"></textarea>
+            <p class="field-error" th:if="${#fields.hasErrors('summary')}" th:errors="*{summary}"></p>
+        </div>
+
+        <div class="form-row">
+            <label>正文</label>
+            <div class="editor-shell">
+                <div id="editor-toolbar"></div>
+                <div id="editor-content"></div>
+            </div>
+            <input type="hidden" id="content" th:field="*{content}">
+            <p class="field-error" th:if="${#fields.hasErrors('content')}" th:errors="*{content}"></p>
+        </div>
+
+        <div class="form-actions">
+            <button class="btn btn-primary" type="submit"
+                    th:text="${post.id == null} ? '发布文章' : '保存修改'">发布文章</button>
+            <a class="btn btn-ghost"
+               th:href="${post.id != null} ? @{/posts/{id}(id=${post.id})} : @{/posts}">取消</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{fragments/common :: footer}"></footer>
+
+<script th:src="@{/vendor/wangeditor/index.js}"></script>
+<script>
+    (function () {
+        var input = document.getElementById('content');
+        var initialHtml = input.value && input.value.trim() ? input.value : '<p><br></p>';
+        var csrfToken = (document.querySelector('meta[name="_csrf"]') || {}).content || '';
+        var csrfHeader = (document.querySelector('meta[name="_csrf_header"]') || {}).content || '';
+        var uploadHeaders = {};
+        if (csrfHeader && csrfToken) {
+            uploadHeaders[csrfHeader] = csrfToken;
+        }
+
+        var editor = window.wangEditor.createEditor({
+            selector: '#editor-content',
+            html: initialHtml,
+            config: {
+                placeholder: '开始写点什么吧…（支持上传图片和视频）',
+                MENU_CONF: {
+                    uploadImage: {
+                        server: '/api/uploads/image',
+                        fieldName: 'file',
+                        maxFileSize: 10 * 1024 * 1024,
+                        maxNumberOfFiles: 10,
+                        allowedFileTypes: ['image/*'],
+                        headers: uploadHeaders,
+                        timeout: 30 * 1000,
+                        onFailed: function (file, res) {
+                            alert('图片上传失败：' + (res && res.message ? res.message : '请稍后重试'));
+                        },
+                        onError: function (file, err, res) {
+                            alert('图片上传出错：' + (res && res.message ? res.message : (err && err.message ? err.message : '请稍后重试')));
+                        }
+                    },
+                    uploadVideo: {
+                        server: '/api/uploads/video',
+                        fieldName: 'file',
+                        maxFileSize: 100 * 1024 * 1024,
+                        maxNumberOfFiles: 1,
+                        allowedFileTypes: ['video/*'],
+                        headers: uploadHeaders,
+                        timeout: 120 * 1000,
+                        onFailed: function (file, res) {
+                            alert('视频上传失败：' + (res && res.message ? res.message : '请稍后重试'));
+                        },
+                        onError: function (file, err, res) {
+                            alert('视频上传出错：' + (res && res.message ? res.message : (err && err.message ? err.message : '请稍后重试')));
+                        }
+                    }
+                },
+                onChange: function (ed) {
+                    input.value = ed.getHtml();
+                }
+            },
+            mode: 'default'
+        });
+
+        window.wangEditor.createToolbar({
+            editor: editor,
+            selector: '#editor-toolbar',
+            config: {},
+            mode: 'default'
+        });
+
+        var form = input.form || input.closest('form');
+        if (form) {
+            form.addEventListener('submit', function () {
+                input.value = editor.getHtml();
+            });
+        }
+    })();
+</script>
+</body>
+</html>
