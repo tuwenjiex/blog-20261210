@@ -124,3 +124,4 @@ E:\workspace\code\blog
 - 富文本内容保存前会经过 jsoup 清洗，移除 `<script>` 等危险内容；详情页使用 `th:utext` 渲染清洗后的 HTML。
 - wangEditor 的静态文件已经放在 `static/vendor/wangeditor`，离线也能正常使用。
 - 若修改 MySQL 密码，请同步修改 `application.yml` 中的 `spring.datasource.password`。
+- test to create PR
